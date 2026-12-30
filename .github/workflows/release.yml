@@ -40,11 +40,15 @@ jobs:
         run: swift test --parallel
 
       - name: Import Developer ID certificate (optional)
-        if: ${{ secrets.MACOS_CERTIFICATE_P12 != '' && secrets.MACOS_SIGNING_IDENTITY != '' }}
         env:
           MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
         run: |
+          if [[ -z "${MACOS_CERTIFICATE_P12:-}" || -z "${MACOS_SIGNING_IDENTITY:-}" ]]; then
+            echo "Developer ID signing secrets not configured; skipping certificate import (will ad-hoc sign)."
+            exit 0
+          fi
           KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
           KEYCHAIN_PASS="$(uuidgen)"
           echo "$MACOS_CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
@@ -72,12 +76,16 @@ jobs:
         run: ./scripts/create-dmg.sh
 
       - name: Notarize & staple DMG (optional)
-        if: ${{ secrets.MACOS_SIGNING_IDENTITY != '' && secrets.APPLE_ID != '' && secrets.APPLE_APP_SPECIFIC_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
         env:
+          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
+          if [[ -z "${MACOS_SIGNING_IDENTITY:-}" || -z "${APPLE_ID:-}" || -z "${APPLE_APP_SPECIFIC_PASSWORD:-}" || -z "${APPLE_TEAM_ID:-}" ]]; then
+            echo "Apple notarization secrets not configured; skipping notarization."
+            exit 0
+          fi
           DMG_FILE="dist/iFanPaste-${{ steps.meta.outputs.version }}-universal.dmg"
           xcrun notarytool submit "$DMG_FILE" \
             --apple-id "$APPLE_ID" \

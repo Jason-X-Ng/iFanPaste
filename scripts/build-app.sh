@@ -59,8 +59,8 @@ compile_direct_arch() {
   mkdir -p "${work}"
 
   echo "==> Compiling ${APP_NAME} directly via swiftc (${arch})..."
-  swiftc -O -parse-as-library -emit-module -emit-library \
-    "${VFS_FLAGS[@]}" \
+  swiftc -swift-version 6 -O -parse-as-library -emit-module -emit-library \
+    ${VFS_FLAGS[@]+"${VFS_FLAGS[@]}"} \
     -module-name iFanPasteCore \
     -target "${arch}-apple-macosx14.0" \
     -sdk "${sdk}" \
@@ -73,8 +73,8 @@ compile_direct_arch() {
     "${ROOT_DIR}"/Sources/iFanPasteCore/Storage/*.swift \
     "${ROOT_DIR}"/Sources/iFanPasteCore/Sync/*.swift
 
-  swiftc -O -parse-as-library \
-    "${VFS_FLAGS[@]}" \
+  swiftc -swift-version 6 -O -parse-as-library \
+    ${VFS_FLAGS[@]+"${VFS_FLAGS[@]}"} \
     -target "${arch}-apple-macosx14.0" \
     -sdk "${sdk}" \
     -I "${work}" \
@@ -123,7 +123,7 @@ fi
 
 echo "==> Generating Aqua AppIcon.icns..."
 ICON_PATH="${DIST_DIR}/AppIcon.icns"
-swift "${VFS_FLAGS[@]}" "${ROOT_DIR}/scripts/generate-icon.swift" "${ICON_PATH}"
+swift ${VFS_FLAGS[@]+"${VFS_FLAGS[@]}"} "${ROOT_DIR}/scripts/generate-icon.swift" "${ICON_PATH}"
 
 echo "==> Assembling ${APP_BUNDLE}..."
 rm -rf "${APP_BUNDLE}"

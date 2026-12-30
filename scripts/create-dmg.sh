@@ -54,7 +54,7 @@ EOF
 fi
 export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-/tmp/ifanpaste-clang-cache}"
 mkdir -p "${CLANG_MODULE_CACHE_PATH}"
-swift "${VFS_FLAGS[@]}" "${ROOT_DIR}/scripts/generate-icon.swift" --dmg-bg "${STAGING_DIR}/.background/background.png"
+swift ${VFS_FLAGS[@]+"${VFS_FLAGS[@]}"} "${ROOT_DIR}/scripts/generate-icon.swift" --dmg-bg "${STAGING_DIR}/.background/background.png"
 
 echo "==> Creating temporary read/write DMG..."
 hdiutil create \

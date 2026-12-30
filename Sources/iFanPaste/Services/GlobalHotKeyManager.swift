@@ -1,10 +1,10 @@
 import Carbon
 import Foundation
 
-final class GlobalHotKeyManager {
+final class GlobalHotKeyManager: @unchecked Sendable {
     private var hotKeyRef: EventHotKeyRef?
     private var eventHandlerRef: EventHandlerRef?
-    private var callback: (() -> Void)?
+    private var callback: (@MainActor @Sendable () -> Void)?
 
     private static let signature: OSType = 0x49465054 // 'IFPT'
 
@@ -12,7 +12,7 @@ final class GlobalHotKeyManager {
         unregister()
     }
 
-    func register(keyCode: UInt32, modifiers: UInt32, onTrigger: @escaping () -> Void) {
+    func register(keyCode: UInt32, modifiers: UInt32, onTrigger: @escaping @MainActor @Sendable () -> Void) {
         unregister()
         self.callback = onTrigger
 
@@ -27,7 +27,7 @@ final class GlobalHotKeyManager {
             { _, _, userData in
                 guard let userData else { return noErr }
                 let manager = Unmanaged<GlobalHotKeyManager>.fromOpaque(userData).takeUnretainedValue()
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     manager.callback?()
                 }
                 return noErr

@@ -2,6 +2,7 @@ import AppKit
 import iFanPasteCore
 import SwiftUI
 
+@MainActor
 final class AppIconCache {
     static let shared = AppIconCache()
     private var cache: [String: NSImage] = [:]
