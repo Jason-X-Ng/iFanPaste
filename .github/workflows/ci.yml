@@ -8,11 +8,6 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'Optional release version override (e.g. 1.1.0; defaults to <major>.<minor>.<run_number>)'
-        required: false
-        default: ''
 
 permissions:
   contents: write
@@ -36,30 +31,17 @@ jobs:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
           RUN_NUMBER: ${{ github.run_number }}
-          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          BASE_VER="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Config/Info.plist | awk -F. '{print $1"."$2}')"
-          if [[ "${EVENT_NAME}" == "workflow_dispatch" && -n "${INPUT_VERSION}" ]]; then
-            VER="${INPUT_VERSION#v}"
-            TAG="v${VER}"
-            SHOULD_RELEASE="true"
-          elif [[ "${REF_TYPE}" == "tag" ]]; then
+          BASE_VER="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Config/Info.plist)"
+          if [[ "${EVENT_NAME}" == "push" && "${REF_TYPE}" == "tag" ]]; then
             TAG="${REF_NAME}"
             VER="${TAG#v}"
             SHOULD_RELEASE="true"
-          elif [[ "${EVENT_NAME}" == "push" || "${EVENT_NAME}" == "workflow_dispatch" ]]; then
-            VER="${BASE_VER}.${RUN_NUMBER}"
-            TAG="v${VER}"
-            SHOULD_RELEASE="true"
-          else
-            VER="${BASE_VER}.0-pr.${RUN_NUMBER}"
-            TAG=""
-            SHOULD_RELEASE="false"
-          fi
-
-          if [[ "${SHOULD_RELEASE}" == "true" ]]; then
             ARCH_LABEL="universal"
           else
+            VER="${BASE_VER}-ci.${RUN_NUMBER}"
+            TAG=""
+            SHOULD_RELEASE="false"
             ARCH_LABEL="arm64"
           fi
 
@@ -104,6 +86,7 @@ jobs:
           if [[ "${SHOULD_RELEASE}" == "true" ]]; then
             ./scripts/build-app.sh --universal
           else
+            unset CODESIGN_IDENTITY
             ./scripts/build-app.sh
           fi
 
@@ -112,7 +95,12 @@ jobs:
           VERSION: ${{ steps.meta.outputs.version }}
           ARCH_LABEL: ${{ steps.meta.outputs.arch_label }}
           CODESIGN_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
-        run: ./scripts/create-dmg.sh
+          SHOULD_RELEASE: ${{ steps.meta.outputs.should_release }}
+        run: |
+          if [[ "${SHOULD_RELEASE}" != "true" ]]; then
+            unset CODESIGN_IDENTITY
+          fi
+          ./scripts/create-dmg.sh
 
       - name: Notarize & staple DMG (optional)
         if: steps.meta.outputs.should_release == 'true'

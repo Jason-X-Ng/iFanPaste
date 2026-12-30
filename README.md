@@ -137,7 +137,7 @@ VERSION=1.0.0 ARCH_LABEL=universal ./scripts/create-dmg.sh
 
 This repository ships a unified GitHub Actions CI & Release workflow:
 
-- **[.github/workflows/ci.yml](.github/workflows/ci.yml)** — Runs `swift test`, builds `iFanPaste.app`, and packages a `.dmg` + `.sha256` on every push and pull request to `main`. On pushes to `main` (auto-versioned as `v<major>.<minor>.<run_number>`), version tags (`v*`), or manual `workflow_dispatch`, it builds a **Universal Binary (`arm64` + `x86_64`) `.dmg`**, optionally signs & notarizes, and automatically publishes a **GitHub Release**. Pull requests run tests and upload an artifact without publishing a release.
+- **[.github/workflows/ci.yml](.github/workflows/ci.yml)** — Runs `swift test`, builds `iFanPaste.app`, and uploads a `.dmg` + `.sha256` artifact on every push, pull request, or manual run. When a version tag (`v*`) is pushed, it builds a **Universal Binary (`arm64` + `x86_64`) `.dmg`**, optionally signs & notarizes, and automatically publishes a **GitHub Release**.
 
 ### Quick GitHub Setup
 
