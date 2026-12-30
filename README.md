@@ -5,7 +5,7 @@
 **A tactile Mac OS X Aqua pasteboard manager for modern macOS**  
 *AES-256-GCM Keychain encryption · End-to-end encrypted iCloud sync · Light & Dark Aqua themes*
 
-[![Platform](https://img.shields.io/badge/macOS-14.0%2B-3a4048?style=flat-square&logo=apple)](https://www.apple.com/macos/)
+[![Platform](https://img.shields.io/badge/macOS-12.0%2B-3a4048?style=flat-square&logo=apple)](https://www.apple.com/macos/)
 [![Swift](https://img.shields.io/badge/Swift-5.10%20%2F%206.0-f05138?style=flat-square&logo=swift&logoColor=white)](https://swift.org/)
 [![License](https://img.shields.io/badge/License-GPLv3-0e745e?style=flat-square)](LICENSE)
 
@@ -105,7 +105,7 @@
    - *Note for ad-hoc signed community builds*: On first launch, right-click `iFanPaste.app` → **Open**, or allow it in **System Settings → Privacy & Security**.
 
 ### Requirements
-- **macOS 14.0 (Sonoma)** or later (Apple Silicon `arm64` & Intel `x86_64`).
+- **macOS 12.0 (Monterey)** or later (Apple Silicon `arm64` & Intel `x86_64`).
 - Building from source requires only **Xcode Command Line Tools** (`swift` 5.10 / 6.0+).
 
 ---

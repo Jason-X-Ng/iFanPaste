@@ -62,7 +62,7 @@ compile_direct_arch() {
   swiftc -swift-version 6 -O -parse-as-library -emit-module -emit-library \
     ${VFS_FLAGS[@]+"${VFS_FLAGS[@]}"} \
     -module-name iFanPasteCore \
-    -target "${arch}-apple-macosx14.0" \
+    -target "${arch}-apple-macosx12.0" \
     -sdk "${sdk}" \
     -o "${work}/libiFanPasteCore.a" \
     -static \
@@ -75,7 +75,7 @@ compile_direct_arch() {
 
   swiftc -swift-version 6 -O -parse-as-library \
     ${VFS_FLAGS[@]+"${VFS_FLAGS[@]}"} \
-    -target "${arch}-apple-macosx14.0" \
+    -target "${arch}-apple-macosx12.0" \
     -sdk "${sdk}" \
     -I "${work}" \
     "${work}/libiFanPasteCore.a" \
@@ -97,8 +97,8 @@ if [[ "${#VFS_FLAGS[@]}" -eq 0 ]]; then
     echo "==> Building Universal Binary (arm64 + x86_64) via SwiftPM..."
     swift build -c release --arch arm64
     swift build -c release --arch x86_64
-    ARM_BIN="${ROOT_DIR}/.build/arm64-apple-macosx/release/${APP_NAME}"
-    X86_BIN="${ROOT_DIR}/.build/x86_64-apple-macosx/release/${APP_NAME}"
+    ARM_BIN="$(swift build -c release --arch arm64 --show-bin-path)/${APP_NAME}"
+    X86_BIN="$(swift build -c release --arch x86_64 --show-bin-path)/${APP_NAME}"
     BINARY_PATH="${DIST_DIR}/${APP_NAME}-universal"
     lipo -create "${ARM_BIN}" "${X86_BIN}" -output "${BINARY_PATH}"
   else
