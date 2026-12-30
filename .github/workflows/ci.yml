@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    name: Build & Test (macOS)
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Swift toolchain
+        run: swift --version
+
+      - name: Run unit tests
+        run: swift test --parallel
+
+      - name: Build macOS app bundle
+        env:
+          VERSION: 1.0.0-ci
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          chmod +x scripts/build-app.sh scripts/create-dmg.sh
+          ./scripts/build-app.sh
+
+      - name: Package test DMG
+        env:
+          VERSION: 1.0.0-ci
+          ARCH_LABEL: arm64
+        run: ./scripts/create-dmg.sh
+
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: iFanPaste-ci-dmg
+          path: |
+            dist/*.dmg
+            dist/*.sha256
+          retention-days: 7

@@ -1,0 +1,39 @@
+# Swift / Xcode
+.build/
+.swiftpm/
+Package.resolved
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+
+# Build & Distribution Artifacts
+dist/
+build/
+*.dmg
+*.app
+*.icns
+*.iconset/
+*.zip
+*.sha256
+
+# macOS
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Secrets, Signing Certificates & Local Vaults
+*.p12
+*.cer
+*.pem
+*.mobileprovision
+*.provisionprofile
+*.ifp
+.env
+.env.*
+
+# IDE / Editors
+.vscode/
+.idea/
+*.swp
+*~
