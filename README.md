@@ -135,10 +135,9 @@ VERSION=1.0.0 ARCH_LABEL=universal ./scripts/create-dmg.sh
 
 ## GitHub Actions CI & Automated `.dmg` Releases
 
-This repository ships ready-to-run GitHub Actions workflows:
+This repository ships a unified GitHub Actions CI & Release workflow:
 
-- **[.github/workflows/ci.yml](.github/workflows/ci.yml)** — Runs `swift test`, builds `iFanPaste.app`, and uploads a test `.dmg` artifact on pushes and pull requests to `main`.
-- **[.github/workflows/release.yml](.github/workflows/release.yml)** — Triggered by pushing a version tag (`v*`) or via manual `workflow_dispatch`. Builds a Universal Binary `.dmg`, computes its `.sha256` checksum, optionally signs & notarizes, and publishes a GitHub Release.
+- **[.github/workflows/ci.yml](.github/workflows/ci.yml)** — Runs `swift test`, builds `iFanPaste.app`, and packages a `.dmg` + `.sha256` on every push and pull request to `main`. On pushes to `main` (auto-versioned as `v<major>.<minor>.<run_number>`), version tags (`v*`), or manual `workflow_dispatch`, it builds a **Universal Binary (`arm64` + `x86_64`) `.dmg`**, optionally signs & notarizes, and automatically publishes a **GitHub Release**. Pull requests run tests and upload an artifact without publishing a release.
 
 ### Quick GitHub Setup
 
@@ -197,7 +196,7 @@ iFanPaste/
 │   ├── build-app.sh                    # Builds & signs dist/iFanPaste.app
 │   └── create-dmg.sh                   # Packages compressed .dmg + SHA-256
 └── .github/
-    ├── workflows/{ci.yml,release.yml}
+    ├── workflows/ci.yml
     └── ISSUE_TEMPLATE/{bug_report.md,feature_request.md}
 ```
 

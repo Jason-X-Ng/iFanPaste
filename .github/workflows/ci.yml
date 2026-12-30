@@ -1,14 +1,25 @@
-name: CI
+name: CI & Release
 
 on:
   push:
     branches: [ main ]
+    tags:
+      - 'v*'
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Optional release version override (e.g. 1.1.0; defaults to <major>.<minor>.<run_number>)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
 
 jobs:
-  build-and-test:
-    name: Build & Test (macOS)
+  build-and-release:
+    name: Build, Test & Release (macOS)
     runs-on: macos-latest
 
     steps:
@@ -18,28 +29,130 @@ jobs:
       - name: Show Swift toolchain
         run: swift --version
 
+      - name: Resolve version & release mode
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          BASE_VER="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Config/Info.plist | awk -F. '{print $1"."$2}')"
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" && -n "${INPUT_VERSION}" ]]; then
+            VER="${INPUT_VERSION#v}"
+            TAG="v${VER}"
+            SHOULD_RELEASE="true"
+          elif [[ "${REF_TYPE}" == "tag" ]]; then
+            TAG="${REF_NAME}"
+            VER="${TAG#v}"
+            SHOULD_RELEASE="true"
+          elif [[ "${EVENT_NAME}" == "push" || "${EVENT_NAME}" == "workflow_dispatch" ]]; then
+            VER="${BASE_VER}.${RUN_NUMBER}"
+            TAG="v${VER}"
+            SHOULD_RELEASE="true"
+          else
+            VER="${BASE_VER}.0-pr.${RUN_NUMBER}"
+            TAG=""
+            SHOULD_RELEASE="false"
+          fi
+
+          if [[ "${SHOULD_RELEASE}" == "true" ]]; then
+            ARCH_LABEL="universal"
+          else
+            ARCH_LABEL="arm64"
+          fi
+
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "should_release=${SHOULD_RELEASE}" >> "$GITHUB_OUTPUT"
+          echo "arch_label=${ARCH_LABEL}" >> "$GITHUB_OUTPUT"
+          echo "Resolved version=${VER}, tag=${TAG}, should_release=${SHOULD_RELEASE}, arch_label=${ARCH_LABEL}"
+
       - name: Run unit tests
         run: swift test --parallel
 
+      - name: Import Developer ID certificate (optional)
+        if: steps.meta.outputs.should_release == 'true'
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+        run: |
+          if [[ -z "${MACOS_CERTIFICATE_P12:-}" || -z "${MACOS_SIGNING_IDENTITY:-}" ]]; then
+            echo "Developer ID signing secrets not configured; skipping certificate import (will ad-hoc sign)."
+            exit 0
+          fi
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          KEYCHAIN_PASS="$(uuidgen)"
+          echo "$MACOS_CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$RUNNER_TEMP/cert.p12" -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
       - name: Build macOS app bundle
         env:
-          VERSION: 1.0.0-ci
+          VERSION: ${{ steps.meta.outputs.version }}
           BUILD_NUMBER: ${{ github.run_number }}
+          CODESIGN_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+          SHOULD_RELEASE: ${{ steps.meta.outputs.should_release }}
         run: |
           chmod +x scripts/build-app.sh scripts/create-dmg.sh
-          ./scripts/build-app.sh
+          if [[ "${SHOULD_RELEASE}" == "true" ]]; then
+            ./scripts/build-app.sh --universal
+          else
+            ./scripts/build-app.sh
+          fi
 
-      - name: Package test DMG
+      - name: Package DMG installer
         env:
-          VERSION: 1.0.0-ci
-          ARCH_LABEL: arm64
+          VERSION: ${{ steps.meta.outputs.version }}
+          ARCH_LABEL: ${{ steps.meta.outputs.arch_label }}
+          CODESIGN_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
         run: ./scripts/create-dmg.sh
+
+      - name: Notarize & staple DMG (optional)
+        if: steps.meta.outputs.should_release == 'true'
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [[ -z "${MACOS_SIGNING_IDENTITY:-}" || -z "${APPLE_ID:-}" || -z "${APPLE_APP_SPECIFIC_PASSWORD:-}" || -z "${APPLE_TEAM_ID:-}" ]]; then
+            echo "Apple notarization secrets not configured; skipping notarization."
+            exit 0
+          fi
+          DMG_FILE="dist/iFanPaste-${VERSION}-universal.dmg"
+          xcrun notarytool submit "$DMG_FILE" \
+            --apple-id "$APPLE_ID" \
+            --password "$APPLE_APP_SPECIFIC_PASSWORD" \
+            --team-id "$APPLE_TEAM_ID" \
+            --wait
+          xcrun stapler staple "$DMG_FILE"
 
       - name: Upload DMG artifact
         uses: actions/upload-artifact@v4
         with:
-          name: iFanPaste-ci-dmg
+          name: iFanPaste-${{ steps.meta.outputs.version }}-${{ steps.meta.outputs.arch_label }}-dmg
           path: |
             dist/*.dmg
             dist/*.sha256
           retention-days: 7
+
+      - name: Publish GitHub Release
+        if: steps.meta.outputs.should_release == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: iFanPaste ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          make_latest: "true"
+          files: |
+            dist/iFanPaste-${{ steps.meta.outputs.version }}-universal.dmg
+            dist/iFanPaste-${{ steps.meta.outputs.version }}-universal.dmg.sha256
