@@ -11,8 +11,12 @@ struct PopoverContentView: View {
     @State private var showThemeQuickPicker = false
     @State private var showClearConfirmation = false
 
+    private var effectiveColorScheme: ColorScheme {
+        appState.resolvedColorScheme(system: colorScheme)
+    }
+
     private var palette: AquaPalette {
-        AquaPalette(tint: appState.settings.gelTint, colorScheme: colorScheme)
+        AquaPalette(tint: appState.settings.gelTint, colorScheme: effectiveColorScheme)
     }
 
     var body: some View {
@@ -73,8 +77,10 @@ struct PopoverContentView: View {
                         lineWidth: 1.0
                     )
                 )
+                .preferredColorScheme(appState.preferredColorScheme)
         } else {
             content
+                .preferredColorScheme(appState.preferredColorScheme)
         }
     }
 
@@ -145,7 +151,7 @@ struct PopoverContentView: View {
                     AquaGemSwatch(
                         tint: appState.settings.gelTint,
                         isSelected: false,
-                        colorScheme: colorScheme,
+                        colorScheme: effectiveColorScheme,
                         size: 18
                     )
                     .padding(3)
@@ -230,7 +236,7 @@ struct PopoverContentView: View {
                             AquaGemSwatch(
                                 tint: tint,
                                 isSelected: appState.settings.gelTint == tint,
-                                colorScheme: colorScheme,
+                                colorScheme: effectiveColorScheme,
                                 size: 22
                             )
                         }
@@ -257,6 +263,7 @@ struct PopoverContentView: View {
         .padding(14)
         .frame(width: 245)
         .background(AquaPinstripeBackground(palette: palette, showPinstripes: appState.settings.showPinstripes))
+        .preferredColorScheme(appState.preferredColorScheme)
     }
 
     // MARK: - Search & Filter Strip

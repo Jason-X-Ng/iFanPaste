@@ -553,6 +553,7 @@ struct AquaHoverDetailView: View {
         }
         .frame(width: 360)
         .frame(minHeight: 150, maxHeight: 360)
+        .preferredColorScheme(palette.isDark ? .dark : .light)
         .onHover { hovering in
             onHoverChange(hovering)
         }

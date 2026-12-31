@@ -5,8 +5,12 @@ struct AboutView: View {
     @ObservedObject var appState: AppState
     @Environment(\.colorScheme) private var colorScheme
 
+    private var effectiveColorScheme: ColorScheme {
+        appState.resolvedColorScheme(system: colorScheme)
+    }
+
     private var palette: AquaPalette {
-        AquaPalette(tint: appState.settings.gelTint, colorScheme: colorScheme)
+        AquaPalette(tint: appState.settings.gelTint, colorScheme: effectiveColorScheme)
     }
 
     private var versionString: String {
@@ -90,5 +94,6 @@ struct AboutView: View {
             .padding(22)
         }
         .frame(width: 360, height: 310)
+        .preferredColorScheme(appState.preferredColorScheme)
     }
 }

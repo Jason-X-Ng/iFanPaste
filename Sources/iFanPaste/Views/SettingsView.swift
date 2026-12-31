@@ -38,8 +38,12 @@ struct SettingsView: View {
         self._activeTab = State(initialValue: initialTab)
     }
 
+    private var effectiveColorScheme: ColorScheme {
+        appState.resolvedColorScheme(system: colorScheme)
+    }
+
     private var palette: AquaPalette {
-        AquaPalette(tint: appState.settings.gelTint, colorScheme: colorScheme)
+        AquaPalette(tint: appState.settings.gelTint, colorScheme: effectiveColorScheme)
     }
 
     var body: some View {
@@ -72,6 +76,7 @@ struct SettingsView: View {
             }
         }
         .frame(width: 600, height: 510)
+        .preferredColorScheme(appState.preferredColorScheme)
     }
 
     // MARK: - Classic Mac OS X Preferences Toolbar
@@ -166,7 +171,7 @@ struct SettingsView: View {
                                     AquaGemSwatch(
                                         tint: tint,
                                         isSelected: selected,
-                                        colorScheme: colorScheme,
+                                        colorScheme: effectiveColorScheme,
                                         size: 24
                                     )
                                     Text(tint.displayName)

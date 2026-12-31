@@ -63,6 +63,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         appState.onOpenAbout = { [weak self] in
             self?.openAboutWindow()
         }
+        appState.onAppearanceChanged = { [weak self] appearance in
+            self?.applyAppearance(appearance)
+        }
+    }
+
+    private func applyAppearance(_ appearance: NSAppearance?) {
+        popover.appearance = appearance
+        if let popoverWindow = popover.contentViewController?.view.window {
+            popoverWindow.appearance = appearance
+            popoverWindow.childWindows?.forEach { $0.appearance = appearance }
+        }
+        if let panel = floatingPanel {
+            panel.appearance = appearance
+            panel.childWindows?.forEach { $0.appearance = appearance }
+        }
+        settingsWindow?.appearance = appearance
+        aboutWindow?.appearance = appearance
     }
 
     private func setupStatusItem() {
@@ -84,6 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         popover.behavior = .transient
         popover.animates = true
         popover.delegate = self
+        popover.appearance = appState.nsAppearance
         popover.contentViewController = NSHostingController(
             rootView: PopoverContentView(appState: appState, isFloatingPanel: false)
         )
@@ -109,6 +127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         panel.hasShadow = true
         panel.isMovableByWindowBackground = true
         panel.hidesOnDeactivate = false
+        panel.appearance = appState.nsAppearance
         panel.delegate = self
         panel.contentViewController = NSHostingController(
             rootView: PopoverContentView(
@@ -196,8 +215,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func showPopover() {
         guard let button = statusItem?.button else { return }
         rememberPreviousFrontmostApp()
+        popover.appearance = appState.nsAppearance
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.appearance = appState.nsAppearance
         popover.contentViewController?.view.window?.makeKey()
         installKeyboardMonitor()
     }
@@ -238,6 +259,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func showFloatingPanel() {
         rememberPreviousFrontmostApp()
         let panel = ensureFloatingPanel()
+        panel.appearance = appState.nsAppearance
         positionFloatingPanelNearMouse(panel)
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
@@ -421,6 +443,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         )
         window.title = "iFanPaste Preferences"
         window.isReleasedWhenClosed = false
+        window.appearance = appState.nsAppearance
         window.center()
         window.contentViewController = NSHostingController(rootView: SettingsView(appState: appState))
         window.makeKeyAndOrderFront(nil)
@@ -444,6 +467,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         )
         window.title = "About iFanPaste"
         window.isReleasedWhenClosed = false
+        window.appearance = appState.nsAppearance
         window.center()
         window.contentViewController = NSHostingController(rootView: AboutView(appState: appState))
         window.makeKeyAndOrderFront(nil)

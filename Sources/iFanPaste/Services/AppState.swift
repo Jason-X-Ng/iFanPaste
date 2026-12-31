@@ -3,6 +3,7 @@ import Combine
 import CryptoKit
 import Foundation
 import iFanPasteCore
+import SwiftUI
 
 enum HistoryFilter: String, CaseIterable, Identifiable {
     case all = "All"
@@ -69,6 +70,7 @@ final class AppState: ObservableObject {
     var onCloseActiveUI: ((Bool) -> Void)?
     var onOpenSettings: (() -> Void)?
     var onOpenAbout: (() -> Void)?
+    var onAppearanceChanged: ((NSAppearance?) -> Void)?
 
     init(
         store: EncryptedHistoryStore = EncryptedHistoryStore(),
@@ -155,15 +157,43 @@ final class AppState: ObservableObject {
         }
     }
 
-    func applyAppearance() {
+    var nsAppearance: NSAppearance? {
         switch settings.appearanceMode {
         case .system:
-            NSApp.appearance = nil
+            return nil
         case .light:
-            NSApp.appearance = NSAppearance(named: .aqua)
+            return NSAppearance(named: .aqua)
         case .dark:
-            NSApp.appearance = NSAppearance(named: .darkAqua)
+            return NSAppearance(named: .darkAqua)
         }
+    }
+
+    var preferredColorScheme: ColorScheme? {
+        switch settings.appearanceMode {
+        case .system:
+            return nil
+        case .light:
+            return .light
+        case .dark:
+            return .dark
+        }
+    }
+
+    func resolvedColorScheme(system: ColorScheme) -> ColorScheme {
+        switch settings.appearanceMode {
+        case .system:
+            return system
+        case .light:
+            return .light
+        case .dark:
+            return .dark
+        }
+    }
+
+    func applyAppearance() {
+        let appearance = nsAppearance
+        NSApp.appearance = appearance
+        onAppearanceChanged?(appearance)
     }
 
     func selectItem(_ item: ClipboardItem, plainTextOnly: Bool = false) {
