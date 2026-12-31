@@ -6,13 +6,12 @@ struct PopoverContentView: View {
     @ObservedObject var appState: AppState
     var isFloatingPanel: Bool = false
     var onDismissFloating: (() -> Void)? = nil
-    @Environment(\.colorScheme) private var colorScheme
     @FocusState private var isSearchFocused: Bool
     @State private var showThemeQuickPicker = false
     @State private var showClearConfirmation = false
 
     private var effectiveColorScheme: ColorScheme {
-        appState.resolvedColorScheme(system: colorScheme)
+        appState.effectiveColorScheme
     }
 
     private var palette: AquaPalette {
@@ -77,10 +76,10 @@ struct PopoverContentView: View {
                         lineWidth: 1.0
                     )
                 )
-                .preferredColorScheme(appState.preferredColorScheme)
+                .preferredColorScheme(effectiveColorScheme)
         } else {
             content
-                .preferredColorScheme(appState.preferredColorScheme)
+                .preferredColorScheme(effectiveColorScheme)
         }
     }
 
@@ -263,7 +262,7 @@ struct PopoverContentView: View {
         .padding(14)
         .frame(width: 245)
         .background(AquaPinstripeBackground(palette: palette, showPinstripes: appState.settings.showPinstripes))
-        .preferredColorScheme(appState.preferredColorScheme)
+        .preferredColorScheme(effectiveColorScheme)
     }
 
     // MARK: - Search & Filter Strip

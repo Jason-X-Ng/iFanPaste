@@ -24,7 +24,6 @@ enum PreferencesTab: String, CaseIterable, Identifiable {
 
 struct SettingsView: View {
     @ObservedObject var appState: AppState
-    @Environment(\.colorScheme) private var colorScheme
     @State private var activeTab: PreferencesTab
     @State private var launchAtLogin = LaunchAtLoginManager.isEnabled
     @State private var launchError: String?
@@ -39,7 +38,7 @@ struct SettingsView: View {
     }
 
     private var effectiveColorScheme: ColorScheme {
-        appState.resolvedColorScheme(system: colorScheme)
+        appState.effectiveColorScheme
     }
 
     private var palette: AquaPalette {
@@ -76,7 +75,7 @@ struct SettingsView: View {
             }
         }
         .frame(width: 600, height: 510)
-        .preferredColorScheme(appState.preferredColorScheme)
+        .preferredColorScheme(effectiveColorScheme)
     }
 
     // MARK: - Classic Mac OS X Preferences Toolbar

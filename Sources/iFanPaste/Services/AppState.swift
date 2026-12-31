@@ -53,6 +53,7 @@ final class AppState: ObservableObject {
     @Published var toastMessage: String?
     @Published var syncPassphraseConfigured: Bool = false
     @Published var detailPreviewItem: ClipboardItem?
+    @Published private(set) var systemIsDark: Bool = false
 
     private let store: EncryptedHistoryStore
     private let syncPassphraseStore = AdaptiveKeyProvider(
@@ -65,6 +66,8 @@ final class AppState: ObservableObject {
     private var syncTimer: Timer?
     private var saveWorkItem: DispatchWorkItem?
     private var toastWorkItem: DispatchWorkItem?
+    private var appearanceObservation: NSKeyValueObservation?
+    private var themeNotificationObserver: NSObjectProtocol?
 
     var onToggleFloatingPanel: (() -> Void)?
     var onCloseActiveUI: ((Bool) -> Void)?
@@ -93,6 +96,7 @@ final class AppState: ObservableObject {
             loadVault()
             setupMonitor()
             applyAppearance()
+            observeSystemAppearance()
             configureSyncTimer()
         }
     }
@@ -157,21 +161,10 @@ final class AppState: ObservableObject {
         }
     }
 
-    var nsAppearance: NSAppearance? {
+    var effectiveColorScheme: ColorScheme {
         switch settings.appearanceMode {
         case .system:
-            return nil
-        case .light:
-            return NSAppearance(named: .aqua)
-        case .dark:
-            return NSAppearance(named: .darkAqua)
-        }
-    }
-
-    var preferredColorScheme: ColorScheme? {
-        switch settings.appearanceMode {
-        case .system:
-            return nil
+            return systemIsDark ? .dark : .light
         case .light:
             return .light
         case .dark:
@@ -179,21 +172,56 @@ final class AppState: ObservableObject {
         }
     }
 
-    func resolvedColorScheme(system: ColorScheme) -> ColorScheme {
-        switch settings.appearanceMode {
-        case .system:
-            return system
-        case .light:
-            return .light
-        case .dark:
-            return .dark
-        }
+    /// Concrete NSAppearance for popovers and windows (always explicit so switching back to System
+    /// overrides any previously pinned Light/Dark appearance on NSPopover and SwiftUI child popovers).
+    var windowAppearance: NSAppearance? {
+        NSAppearance(named: effectiveColorScheme == .dark ? .darkAqua : .aqua)
     }
 
     func applyAppearance() {
-        let appearance = nsAppearance
-        NSApp.appearance = appearance
-        onAppearanceChanged?(appearance)
+        switch settings.appearanceMode {
+        case .system:
+            // Reset NSApp.appearance to nil first so effectiveAppearance reflects true macOS System mode.
+            NSApplication.shared.appearance = nil
+            systemIsDark = Self.currentSystemIsDark()
+        case .light:
+            NSApplication.shared.appearance = NSAppearance(named: .aqua)
+        case .dark:
+            NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
+        }
+        onAppearanceChanged?(windowAppearance)
+    }
+
+    private static func currentSystemIsDark() -> Bool {
+        NSApplication.shared.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+    }
+
+    private func observeSystemAppearance() {
+        appearanceObservation = NSApplication.shared.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.settings.appearanceMode == .system else { return }
+                let isDark = Self.currentSystemIsDark()
+                if self.systemIsDark != isDark {
+                    self.systemIsDark = isDark
+                    self.onAppearanceChanged?(self.windowAppearance)
+                }
+            }
+        }
+        themeNotificationObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("AppleInterfaceThemeChangedNotification"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.settings.appearanceMode == .system else { return }
+                NSApplication.shared.appearance = nil
+                let isDark = Self.currentSystemIsDark()
+                if self.systemIsDark != isDark {
+                    self.systemIsDark = isDark
+                }
+                self.onAppearanceChanged?(self.windowAppearance)
+            }
+        }
     }
 
     func selectItem(_ item: ClipboardItem, plainTextOnly: Bool = false) {

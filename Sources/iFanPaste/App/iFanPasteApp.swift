@@ -101,7 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         popover.behavior = .transient
         popover.animates = true
         popover.delegate = self
-        popover.appearance = appState.nsAppearance
+        popover.appearance = appState.windowAppearance
         popover.contentViewController = NSHostingController(
             rootView: PopoverContentView(appState: appState, isFloatingPanel: false)
         )
@@ -127,7 +127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         panel.hasShadow = true
         panel.isMovableByWindowBackground = true
         panel.hidesOnDeactivate = false
-        panel.appearance = appState.nsAppearance
+        panel.appearance = appState.windowAppearance
         panel.delegate = self
         panel.contentViewController = NSHostingController(
             rootView: PopoverContentView(
@@ -215,10 +215,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func showPopover() {
         guard let button = statusItem?.button else { return }
         rememberPreviousFrontmostApp()
-        popover.appearance = appState.nsAppearance
+        popover.appearance = appState.windowAppearance
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        popover.contentViewController?.view.window?.appearance = appState.nsAppearance
+        popover.contentViewController?.view.window?.appearance = appState.windowAppearance
         popover.contentViewController?.view.window?.makeKey()
         installKeyboardMonitor()
     }
@@ -259,7 +259,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func showFloatingPanel() {
         rememberPreviousFrontmostApp()
         let panel = ensureFloatingPanel()
-        panel.appearance = appState.nsAppearance
+        panel.appearance = appState.windowAppearance
         positionFloatingPanelNearMouse(panel)
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
@@ -443,7 +443,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         )
         window.title = "iFanPaste Preferences"
         window.isReleasedWhenClosed = false
-        window.appearance = appState.nsAppearance
+        window.appearance = appState.windowAppearance
         window.center()
         window.contentViewController = NSHostingController(rootView: SettingsView(appState: appState))
         window.makeKeyAndOrderFront(nil)
@@ -467,7 +467,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         )
         window.title = "About iFanPaste"
         window.isReleasedWhenClosed = false
-        window.appearance = appState.nsAppearance
+        window.appearance = appState.windowAppearance
         window.center()
         window.contentViewController = NSHostingController(rootView: AboutView(appState: appState))
         window.makeKeyAndOrderFront(nil)

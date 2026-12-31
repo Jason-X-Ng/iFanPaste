@@ -3,10 +3,9 @@ import SwiftUI
 
 struct AboutView: View {
     @ObservedObject var appState: AppState
-    @Environment(\.colorScheme) private var colorScheme
 
     private var effectiveColorScheme: ColorScheme {
-        appState.resolvedColorScheme(system: colorScheme)
+        appState.effectiveColorScheme
     }
 
     private var palette: AquaPalette {
@@ -94,6 +93,6 @@ struct AboutView: View {
             .padding(22)
         }
         .frame(width: 360, height: 310)
-        .preferredColorScheme(appState.preferredColorScheme)
+        .preferredColorScheme(effectiveColorScheme)
     }
 }
